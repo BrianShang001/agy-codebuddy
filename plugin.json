@@ -1,0 +1,28 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agy-codebuddy",
+  "displayName": "CodeBuddy Workbench",
+  "version": "1.0.0",
+  "description": "Delegate tasks from Antigravity to Tencent CodeBuddy CLI with a native WorkBuddy-style side-panel chat UI, live intervention, exact credit tracking, and terminal takeover.",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Open the CodeBuddy Control Console to sign in, configure defaults, or check updates",
+    "Open the CodeBuddy Live Workbench in the side panel",
+    "Delegate a read-only code review of this repository to CodeBuddy"
+  ],
+  "author": {
+    "name": "BrianShang001",
+    "url": "https://github.com/BrianShang001"
+  },
+  "homepage": "https://github.com/BrianShang001/agy-codebuddy",
+  "repository": "https://github.com/BrianShang001/agy-codebuddy",
+  "license": "MIT",
+  "keywords": [
+    "codebuddy",
+    "workbuddy",
+    "mcp-app",
+    "multi-agent",
+    "monitor",
+    "credits"
+  ]
+}

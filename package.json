@@ -1,0 +1,37 @@
+{
+  "name": "agy-codebuddy",
+  "version": "1.0.0",
+  "description": "Antigravity plugin & MCP App workbench for Tencent CodeBuddy / WorkBuddy CLI — side-panel interactive chat, mid-run intervention, exact credit tracking, and native terminal takeover.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "agy-codebuddy-mcp": "./bin/codebuddy-mcp.mjs",
+    "cb-watch": "./bin/cb-watch.mjs"
+  },
+  "scripts": {
+    "build:ui": "node ./ui-src/build.mjs",
+    "doctor": "node ./scripts/doctor.mjs",
+    "check": "node --check ./bin/codebuddy-mcp.mjs && node --check ./bin/cb-watch.mjs && node --check ./scripts/doctor.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BrianShang001/agy-codebuddy.git"
+  },
+  "keywords": [
+    "antigravity",
+    "antigravity-plugin",
+    "codebuddy",
+    "workbuddy",
+    "mcp",
+    "mcp-apps",
+    "multi-agent",
+    "ai-coding"
+  ],
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "esbuild": "^0.25.0"
+  }
+}

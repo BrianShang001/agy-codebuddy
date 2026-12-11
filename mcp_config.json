@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "codebuddy": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/bin/codebuddy-mcp.mjs"
+      ],
+      "env": {
+        "CB_FULL_WAIT_MS": "180000",
+        "CB_FULL_MAX_MS": "3600000"
+      },
+      "timeoutSeconds": -1
+    }
+  }
+}
