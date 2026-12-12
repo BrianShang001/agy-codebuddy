@@ -2,7 +2,7 @@
   <img src="./assets/logo.png" alt="agy-codebuddy logo" width="128" height="128" />
 </p>
 
-<h1 align="center">agy-codebuddy · CodeBuddy/WorkBuddy Workbench for Antigravity</h1>
+<h1 align="center">agy-codebuddy · CodeBuddy Workbench for Antigravity</h1>
 
 <p align="center">
   <strong>English</strong> | <a href="./README.md">简体中文</a>
@@ -15,22 +15,24 @@
   <img src="https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square" alt="MIT License" />
 </p>
 
-An open-source **Google Antigravity Plugin & MCP App** that bridges **Tencent CodeBuddy / WorkBuddy CLI** (`@tencent-ai/codebuddy-code`) into Antigravity with a native interactive chat workbench, a visual Control Console for browser sign-in, personalized toggles, diagnostics & one-click upgrades, exact official credit tracking, and 1:1 terminal takeover.
+An open-source **Google Antigravity Plugin & MCP App** that bridges **Tencent CodeBuddy CLI** (`@tencent-ai/codebuddy-code`) into Antigravity — letting you put shared **WorkBuddy / CodeBuddy account credits** to work with a WorkBuddy-style interactive chat workbench, a visual Control Console for browser sign-in, personalized toggles, diagnostics & one-click upgrades, exact official credit tracking, and 1:1 terminal takeover.
+
+> 💡 **Using WorkBuddy credits?** Only CodeBuddy provides an official CLI (`@tencent-ai/codebuddy-code`), and it shares the same account credit pool as WorkBuddy—simply sign in with the same account to use your WorkBuddy credits.
 
 ---
 
 ## Key Features
 
-- **Planner-to-Executor Orchestration (`codebuddy_run`)**: Pairs Antigravity's planning/review models with CodeBuddy/WorkBuddy CLI's cost-efficient execution. Supports named **Profiles** (`readonly-audit`, `fast-fix`, `deep-build`, or custom), **Git Worktree isolation** (`worktree: true`), **`--json-schema`**, **structured Execution Receipts** (touched files, git diff stat, duration, exact credits), and automatic global guardrails.
+- **Planner-to-Executor Orchestration (`codebuddy_run`)**: Pairs Antigravity's planning/review models with CodeBuddy CLI's cost-efficient execution. Supports named **Profiles** (`readonly-audit`, `fast-fix`, `deep-build`, or custom), **Git Worktree isolation** (`worktree: true`), **`--json-schema`**, **structured Execution Receipts** (touched files, git diff stat, duration, exact credits), and automatic global guardrails.
 - **Native Side-Panel Glass-Box Workbench (`codebuddy_monitor`)**: Built on SEP-1865 MCP Apps (`ui://` + `aux_pane` & `global`) with automatic dark/light theming, parallel multi-job status bar, **Queue Follow-Up (`⏳`)** & **Interrupt & Intervene**, inline touched-files & Git Diff viewer (with optional confirmed rollback), collapsible thinking/tool steps, optional partial streaming, clickable local path pills, and one-click **"Attach to Antigravity"** / **"Send to Antigravity for Review"** handoff.
 - **Visual Control Console (`codebuddy_console` / top-bar `⚙` toggle)**: Clean out-of-the-box defaults with an expandable **Advanced Options** drawer:
   - **In-Panel Browser Sign-In & Account Switch**: Native `--acp` auth flow (`internal` WeChat / `external` Google & GitHub / `selfhosted` / `iOA`) with zero token leakage.
   - **Preferences & Advanced Guardrails**: Default model, automatic `--fallback-model`, 6-level `--effort`, safe-delete guard, streaming toggle, plus expandable **Advanced Options** for **per-job credit circuit breaker**, **`--max-turns`**, **stall/error-loop watchdog**, **fine-grained `--disallowedTools` command blacklist**, **custom Profile editor**, and **Worktree / Git rollback toggles**.
   - **Credit Analytics Dashboard (`📊`)**: Pure-SVG 14-day daily credit chart, cumulative/today/7-day KPIs, average cache-hit rate, and breakdowns by workspace & model.
-  - **CodeBuddy/WorkBuddy CLI Global Switches & Child MCP Manager**: Toggle `~/.codebuddy/settings.json` flags safely and visually manage `~/.codebuddy/mcp.json`.
+  - **CodeBuddy CLI Global Switches & Child MCP Manager**: Toggle `~/.codebuddy/settings.json` flags safely and visually manage `~/.codebuddy/mcp.json`.
   - **Diagnostics, Smoke Test & Async One-Click Updates**: Built-in doctor, read-only connectivity smoke test, log cleanup, and background async updates with live progress for both `agy-codebuddy` (with auto-backup) and `@tencent-ai/codebuddy-code`.
   - **In-Panel Quick Feedback (`💬`)**: Zero-GitHub-login feedback via Cloudflare Workers (100k req/day; ready template at `scripts/feedback-worker.js`), local `gh` direct submission, or one-click sanitized diagnostic copy.
-- **Full History Replay & Mid-Run Intervention**: Search and continue any historical CodeBuddy/WorkBuddy session from the drawer, or type a correction mid-run and click **Interrupt & Intervene** to safely cancel the drifting process and continue under the exact same `sessionId`.
+- **Full History Replay & Mid-Run Intervention**: Search and continue any historical CodeBuddy session from the drawer, or type a correction mid-run and click **Interrupt & Intervene** to safely cancel the drifting process and continue under the exact same `sessionId`.
 - **Exact Official Credit & Token Tracking**: Parses live `turnUsage.total.credits` and persisted `providerData.rawUsage.credit` (deduplicated by `messageId`) to display per-turn, per-session, and cumulative credits alongside input/cache/output tokens.
 - **Zero-Token UI Operations**: All 11 internal app-only tools use `visibility: ["app"]` so they remain completely hidden from the host LLM and burn zero conversation tokens.
 - **Terminal Watcher & Native TUI Takeover (`cb-watch`)**: Run `cb-watch` inside Antigravity's side-panel Terminal for a 1:1 CLI conversation view, and press `r` to seamlessly jump into interactive `codebuddy --resume <sessionId>`.
@@ -40,7 +42,7 @@ An open-source **Google Antigravity Plugin & MCP App** that bridges **Tencent Co
 ## Prerequisites
 
 - **Node.js** `>= 20.0.0`
-- **Tencent CodeBuddy/WorkBuddy CLI**:
+- **Tencent CodeBuddy CLI** (shares account credits with WorkBuddy):
   ```bash
   npm i -g @tencent-ai/codebuddy-code
   ```

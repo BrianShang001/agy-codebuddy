@@ -2,7 +2,7 @@
   <img src="./assets/logo.png" alt="agy-codebuddy logo" width="128" height="128" />
 </p>
 
-<h1 align="center">agy-codebuddy · CodeBuddy/WorkBuddy Workbench for Antigravity</h1>
+<h1 align="center">agy-codebuddy · CodeBuddy Workbench for Antigravity</h1>
 
 <p align="center">
   <a href="./README_EN.md">English</a> | <strong>简体中文</strong>
@@ -15,13 +15,15 @@
   <img src="https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square" alt="MIT License" />
 </p>
 
-> **大脑规划（Antigravity / Gemini 4）× 高性价比执行（腾讯 CodeBuddy/WorkBuddy CLI）** 的开源双向编排通道：不仅让 Antigravity 精准、可控、省积分地向 CodeBuddy/WorkBuddy 派发与验收任务，还在右侧辅助栏提供 **WorkBuddy 风格监工与介入工作台、可视化中控调试台（免终端一键登录 / 积分账本 / 默认开箱即用 + 高级选项栏 / 异步一键升级 / 免跳 GitHub 快速反馈）**，以及 **1:1 复刻 CLI 的终端实时监视与接管工具 `cb-watch`**。
+> **大脑规划（Antigravity / Gemini 4）× 高性价比执行（腾讯 CodeBuddy CLI）** 的开源双向编排通道——**支持直接消耗 WorkBuddy / CodeBuddy 账号互通积分**，让 Antigravity 精准、可控、省积分地向 CodeBuddy CLI 派发与验收任务；并在右侧辅助栏提供 **WorkBuddy 风格监工与介入工作台、可视化中控调试台（免终端一键登录 / 积分账本 / 默认开箱即用 + 高级选项栏 / 异步一键升级 / 免跳 GitHub 快速反馈）**，以及 **1:1 复刻 CLI 的终端实时监视与接管工具 `cb-watch`**。
+>
+> 💡 **关于 WorkBuddy 积分**：本插件底层驱动腾讯官方 **CodeBuddy CLI**（`@tencent-ai/codebuddy-code`）。在 WorkBuddy 领取的赠送或套餐积分与 CodeBuddy 同账号互通，安装后登录同一账号即可直接消耗。
 
 ---
 
 ## 核心特性
 
-### 1. 反重力总控 → CodeBuddy/WorkBuddy 执行主通道（`codebuddy_run`）
+### 1. 反重力总控 → CodeBuddy CLI 执行主通道（`codebuddy_run`）
 * **结构化执行回执（Execution Receipt）**：每次派单完成自动附带改动文件列表、`git diff --stat` 摘要、耗时与官方真实积分，让 Antigravity 无需翻读长日志即可精准验收并决策下一步；支持透传 `--json-schema` 获取严格结构化输出。
 * **场景预设（`profile`）与隔离分支（`worktree`）**：内置 `readonly-audit` / `fast-fix` / `deep-build` 预设（支持在中控高级选项自由增删），并支持 `worktree: true` 在独立 Git Worktree 中并行试改，不弄脏主工作区。
 * **总控护栏自动生效**：中控高级选项中配置的 **单任务积分熔断上限**、**最大轮数（`--max-turns`）**、**空转/连续报错看门狗** 与 **细粒度危险命令黑名单（`--disallowedTools`）** 会自动约束 Antigravity 派出的每一次任务。
@@ -35,22 +37,22 @@
 
 ### 3. 可视化中控调试台（`codebuddy_console` / 顶栏 `⚙ 中控`）
 坚持 **「开箱即用清爽默认 + 高级选项栏按需展开」**：
-* **🔐 免终端一键登录 & 换号**：基于 CodeBuddy/WorkBuddy 原生 `--acp` 认证流，支持微信扫码（国内版）、Google / GitHub（国际版）、企业私有域、iOA 四种官方渠道一键呼起浏览器授权（严格脱敏，绝不外泄 Token）。
+* **🔐 免终端一键登录 & 换号**：基于 CodeBuddy CLI 原生 `--acp` 认证流，支持微信扫码（国内版）、Google / GitHub（国际版）、企业私有域、iOA 四种官方渠道一键呼起浏览器授权（严格脱敏，绝不外泄 Token）。
 * **🎛️ 派单偏好 & 🔧 高级选项折叠栏**：常用项（默认模型、429/过载 `--fallback-model` 自动回退、6 档 `--effort`、权限模式、独立新会话、安全删除护栏、逐字流式、UI 开关）即改即生效；底部默认收起的 **「🔧 高级选项」** 提供积分熔断、最大轮数、空转看门狗、危险命令黑名单、场景预设管理及 Worktree/Git 回滚等极客自由度。
 * **📊 积分财务账本（Credit Analytics）**：纯 SVG 近 14 天每日积分柱状图、历史累计/今日/近 7 天消耗、平均缓存命中率，以及按项目目录与按模型的消耗分布排行。
 * **⚙️ CLI 全局开关 & 子 MCP 管理**：可视化安全开关 `~/.codebuddy/settings.json` 与增删 `~/.codebuddy/mcp.json`。
-* **🩺 体检、烟雾测试与异步一键升级**：内置环境自检、只读连通性测试、日志清理，以及 **后台异步 + 实时进度** 的 `agy-codebuddy` 插件（升级前自动备份）与 CodeBuddy/WorkBuddy CLI 一键升级。
+* **🩺 体检、烟雾测试与异步一键升级**：内置环境自检、只读连通性测试、日志清理，以及 **后台异步 + 实时进度** 的 `agy-codebuddy` 插件（升级前自动备份）与 CodeBuddy CLI 一键升级。
 * **💬 免跳转快速反馈**：支持 Cloudflare Workers 免费中转（10 万次/天，内置 `scripts/feedback-worker.js`）、本机 `gh` 直投以及一键复制脱敏诊断包。
 
 ### 4. 官方真实积分透明账单
-直接解析 CodeBuddy/WorkBuddy `stream-json` 的 `turnUsage.total.credits` 与历史 `.jsonl` 的 `providerData.rawUsage.credit`（按 `messageId` 去重累加，非估算）：
+直接解析 CodeBuddy CLI `stream-json` 的 `turnUsage.total.credits` 与历史 `.jsonl` 的 `providerData.rawUsage.credit`（按 `messageId` 去重累加，非估算）：
 * **每轮回复底部**：`共消耗 ◇ x.xx` + 输入/缓存/输出 Token + 模型名
 * **顶部栏**：当前会话累计总积分徽章
 * **历史会话列表**：每条会话直接标出总积分消耗
 
 ### 5. 终端 1:1 实时监视与原生接管（`cb-watch`）
 喜欢命令行体验？在 Antigravity 右侧栏打开 **Terminal** 输入 `cb-watch`：
-* 1:1 复刻 CodeBuddy/WorkBuddy CLI 终端对话视觉（`❯` 指令、`∴` 思考、`⏺ Tool(...)`、`⎿` 结果树、`●` 回复与底部动态 Spinner 状态条）；
+* 1:1 复刻 CodeBuddy CLI 终端对话视觉（`❯` 指令、`∴` 思考、`⏺ Tool(...)`、`⎿` 结果树、`●` 回复与底部动态 Spinner 状态条）；
 * **按 `r` 键**：直接把当前会话无缝切入真正的原版交互式 `codebuddy --resume <sessionId>`，退出后自动返回 `cb-watch`；
 * **按 `h` / `t` / `l` / `q`**：历史选择器、展开/折叠详情、切回实时、退出。
 
@@ -62,7 +64,7 @@
 ## 环境要求
 
 * **Node.js** `>= 20.0.0`
-* **腾讯 CodeBuddy/WorkBuddy CLI**：
+* **腾讯 CodeBuddy CLI**（与 WorkBuddy 同账号积分互通）：
   ```bash
   npm i -g @tencent-ai/codebuddy-code
   ```
@@ -130,8 +132,8 @@ bash ./scripts/install.sh
 3. 也可以直接对 Antigravity 说：
    * 「打开 CodeBuddy 中控调试台」
    * 「打开 CodeBuddy 实时看板」
-   * 「让 CodeBuddy/WorkBuddy 以只读模式帮我 review 当前项目结构」
-4. 如需终端视角，在右侧栏打开 **Terminal** 执行 `cb-watch`（或 `cb-watch -r` 直接进入最新会话的原生 CodeBuddy/WorkBuddy 交互界面）。
+   * 「让 CodeBuddy 以只读模式帮我 review 当前项目结构」
+4. 如需终端视角，在右侧栏打开 **Terminal** 执行 `cb-watch`（或 `cb-watch -r` 直接进入最新会话的原生 CodeBuddy CLI 交互界面）。
 
 ---
 

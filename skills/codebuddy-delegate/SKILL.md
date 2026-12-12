@@ -2,7 +2,7 @@
 name: codebuddy-delegate
 description: >-
   Delegate coding, review, research, or writing tasks from Antigravity (planner &
-  reviewer) to Tencent CodeBuddy / WorkBuddy CLI (cost-efficient executor) with
+  reviewer) to Tencent CodeBuddy CLI (cost-efficient executor) with
   structured execution receipts, profiles, worktree isolation, budget guards,
   live side-panel monitoring, and safe intervention. Use when the user asks to
   run a task on CodeBuddy, open the CodeBuddy workbench or control console, or
