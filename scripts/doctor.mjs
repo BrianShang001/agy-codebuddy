@@ -103,7 +103,7 @@ const installedDir = path.join(HOME, '.gemini', 'config', 'plugins', 'agy-codebu
 if (existsSync(path.join(installedDir, 'plugin.json'))) {
   ok('Antigravity Plugin', `Installed at ${installedDir}`);
 } else {
-  warn('Antigravity Plugin', `Not yet copied to ${installedDir} (run install script or agy plugin install)`);
+  warn('Antigravity Plugin', `Not yet copied to ${installedDir} (run scripts/install.ps1 on Windows or scripts/install.sh on macOS/Linux)`);
 }
 
 console.log('='.repeat(48));

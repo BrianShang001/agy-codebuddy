@@ -2,7 +2,7 @@
   <img src="./assets/logo.png" alt="agy-codebuddy logo" width="128" height="128" />
 </p>
 
-<h1 align="center">agy-codebuddy · CodeBuddy Workbench for Antigravity</h1>
+<h1 align="center">agy-codebuddy · CodeBuddy/WorkBuddy Workbench for Antigravity</h1>
 
 <p align="center">
   <strong>English</strong> | <a href="./README.md">简体中文</a>
@@ -21,16 +21,16 @@ An open-source **Google Antigravity Plugin & MCP App** that bridges **Tencent Co
 
 ## Key Features
 
-- **Planner-to-Executor Orchestration (`codebuddy_run`)**: Pairs Antigravity's planning/review models with CodeBuddy CLI's cost-efficient execution. Supports named **Profiles** (`readonly-audit`, `fast-fix`, `deep-build`, or custom), **Git Worktree isolation** (`worktree: true`), **`--json-schema`**, **structured Execution Receipts** (touched files, git diff stat, duration, exact credits), and automatic global guardrails.
+- **Planner-to-Executor Orchestration (`codebuddy_run`)**: Pairs Antigravity's planning/review models with CodeBuddy/WorkBuddy CLI's cost-efficient execution. Supports named **Profiles** (`readonly-audit`, `fast-fix`, `deep-build`, or custom), **Git Worktree isolation** (`worktree: true`), **`--json-schema`**, **structured Execution Receipts** (touched files, git diff stat, duration, exact credits), and automatic global guardrails.
 - **Native Side-Panel Glass-Box Workbench (`codebuddy_monitor`)**: Built on SEP-1865 MCP Apps (`ui://` + `aux_pane` & `global`) with automatic dark/light theming, parallel multi-job status bar, **Queue Follow-Up (`⏳`)** & **Interrupt & Intervene**, inline touched-files & Git Diff viewer (with optional confirmed rollback), collapsible thinking/tool steps, optional partial streaming, clickable local path pills, and one-click **"Attach to Antigravity"** / **"Send to Antigravity for Review"** handoff.
 - **Visual Control Console (`codebuddy_console` / top-bar `⚙` toggle)**: Clean out-of-the-box defaults with an expandable **Advanced Options** drawer:
   - **In-Panel Browser Sign-In & Account Switch**: Native `--acp` auth flow (`internal` WeChat / `external` Google & GitHub / `selfhosted` / `iOA`) with zero token leakage.
   - **Preferences & Advanced Guardrails**: Default model, automatic `--fallback-model`, 6-level `--effort`, safe-delete guard, streaming toggle, plus expandable **Advanced Options** for **per-job credit circuit breaker**, **`--max-turns`**, **stall/error-loop watchdog**, **fine-grained `--disallowedTools` command blacklist**, **custom Profile editor**, and **Worktree / Git rollback toggles**.
   - **Credit Analytics Dashboard (`📊`)**: Pure-SVG 14-day daily credit chart, cumulative/today/7-day KPIs, average cache-hit rate, and breakdowns by workspace & model.
-  - **CodeBuddy CLI Global Switches & Child MCP Manager**: Toggle `~/.codebuddy/settings.json` flags safely and visually manage `~/.codebuddy/mcp.json`.
+  - **CodeBuddy/WorkBuddy CLI Global Switches & Child MCP Manager**: Toggle `~/.codebuddy/settings.json` flags safely and visually manage `~/.codebuddy/mcp.json`.
   - **Diagnostics, Smoke Test & Async One-Click Updates**: Built-in doctor, read-only connectivity smoke test, log cleanup, and background async updates with live progress for both `agy-codebuddy` (with auto-backup) and `@tencent-ai/codebuddy-code`.
   - **In-Panel Quick Feedback (`💬`)**: Zero-GitHub-login feedback via Cloudflare Workers (100k req/day; ready template at `scripts/feedback-worker.js`), local `gh` direct submission, or one-click sanitized diagnostic copy.
-- **Full History Replay & Mid-Run Intervention**: Search and continue any historical CodeBuddy session from the drawer, or type a correction mid-run and click **Interrupt & Intervene** to safely cancel the drifting process and continue under the exact same `sessionId`.
+- **Full History Replay & Mid-Run Intervention**: Search and continue any historical CodeBuddy/WorkBuddy session from the drawer, or type a correction mid-run and click **Interrupt & Intervene** to safely cancel the drifting process and continue under the exact same `sessionId`.
 - **Exact Official Credit & Token Tracking**: Parses live `turnUsage.total.credits` and persisted `providerData.rawUsage.credit` (deduplicated by `messageId`) to display per-turn, per-session, and cumulative credits alongside input/cache/output tokens.
 - **Zero-Token UI Operations**: All 11 internal app-only tools use `visibility: ["app"]` so they remain completely hidden from the host LLM and burn zero conversation tokens.
 - **Terminal Watcher & Native TUI Takeover (`cb-watch`)**: Run `cb-watch` inside Antigravity's side-panel Terminal for a 1:1 CLI conversation view, and press `r` to seamlessly jump into interactive `codebuddy --resume <sessionId>`.
@@ -40,7 +40,7 @@ An open-source **Google Antigravity Plugin & MCP App** that bridges **Tencent Co
 ## Prerequisites
 
 - **Node.js** `>= 20.0.0`
-- **Tencent CodeBuddy CLI**:
+- **Tencent CodeBuddy/WorkBuddy CLI**:
   ```bash
   npm i -g @tencent-ai/codebuddy-code
   ```
@@ -51,18 +51,22 @@ An open-source **Google Antigravity Plugin & MCP App** that bridges **Tencent Co
 
 ## Installation
 
-### Option 1: Antigravity CLI (Recommended)
-```bash
-agy plugin install https://github.com/BrianShang001/agy-codebuddy
+### Option 1: Let Your Antigravity Agent Install It Automatically (Recommended)
+
+Copy and paste the prompt below directly into Antigravity:
+
+```text
+Please install the Antigravity plugin https://github.com/BrianShang001/agy-codebuddy: clone the repo, read its README, ensure Node.js >= 20 and @tencent-ai/codebuddy-code are installed, run the OS install script (scripts/install.ps1 on Windows or scripts/install.sh on macOS/Linux), then run scripts/doctor.mjs to verify and show me how to sign in via the Control Console.
 ```
 
-### Option 2: Install Scripts (Prebuilt UI included — no `npm install` needed)
+### Option 2: Manual Install Scripts (Prebuilt UI included — no `npm install` needed)
 
-**Windows (PowerShell 7+)**:
+**Windows (PowerShell)**:
 ```powershell
 git clone https://github.com/BrianShang001/agy-codebuddy.git
 cd agy-codebuddy
-pwsh -File .\scripts\install.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
+# Or with PowerShell 7+: pwsh -File .\scripts\install.ps1
 ```
 
 **macOS / Linux**:

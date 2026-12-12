@@ -50,7 +50,7 @@ const PLUGIN_ROOT = path.resolve(__dirname, '..');
 const REPO_OWNER = 'BrianShang001';
 const REPO_NAME = 'agy-codebuddy';
 // 配置你部署好的 Cloudflare Worker 反馈中转 URL 后，普通用户即可免登录一键直投反馈
-const DEFAULT_FEEDBACK_ENDPOINT = (process.env.CB_FEEDBACK_ENDPOINT || '').trim() || '';
+const DEFAULT_FEEDBACK_ENDPOINT = (process.env.CB_FEEDBACK_ENDPOINT || '').trim() || 'https://agy-codebuddy-feedback.brian3393054169.workers.dev';
 
 const HOME = os.homedir();
 const CB_ROOT = path.join(HOME, '.codebuddy');
@@ -2485,6 +2485,50 @@ async function getFeedbackInfoPayload() {
 
 async function postJsonSafe(url, bodyObj, timeoutMs = 15000) {
   const payloadStr = JSON.stringify(bodyObj);
+  const runCurl = async () => {
+    const sec = Math.max(5, Math.ceil(timeoutMs / 1000));
+    const r = await runCommandAsync(
+      'curl',
+      [
+        '-sS', '-L', '--max-time', String(sec),
+        '-X', 'POST',
+        '-H', 'Content-Type: application/json',
+        '-H', `User-Agent: agy-codebuddy/${readLocalPluginVersion()}`,
+        '-H', 'Accept: application/json',
+        '--data-raw', payloadStr,
+        '-w', '\n%{http_code}',
+        url,
+      ],
+      { timeout: timeoutMs + 3000 }
+    );
+    if (!r.ok) throw new Error(r.stderr || r.error || 'curl failed');
+    const idx = r.stdout.lastIndexOf('\n');
+    const body = idx >= 0 ? r.stdout.slice(0, idx) : r.stdout;
+    const status = Number((idx >= 0 ? r.stdout.slice(idx + 1) : '').trim());
+    let json = null;
+    try { json = JSON.parse(body); } catch {}
+    if (status && (status < 200 || status >= 300)) {
+      const err = new Error(json?.error || `HTTP ${status}: ${body.slice(0, 200)}`);
+      err.status = status;
+      throw err;
+    }
+    return json || { ok: true, message: body.slice(0, 200) };
+  };
+
+  // 若存在代理环境变量，Node fetch 默认不走系统代理，优先用 curl 避免干等 10s 超时
+  const hasProxy = Boolean(
+    process.env.HTTPS_PROXY || process.env.https_proxy ||
+    process.env.HTTP_PROXY || process.env.http_proxy ||
+    process.env.ALL_PROXY || process.env.all_proxy
+  );
+  if (hasProxy) {
+    try {
+      return await runCurl();
+    } catch (curlErr) {
+      if (curlErr?.status) throw curlErr;
+    }
+  }
+
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -2507,32 +2551,12 @@ async function postJsonSafe(url, bodyObj, timeoutMs = 15000) {
     return json || { ok: true, message: text.slice(0, 200) };
   } catch (fetchErr) {
     if (fetchErr?.status) throw fetchErr;
-    // 代理环境兜底走系统 curl
-    const sec = Math.max(5, Math.ceil(timeoutMs / 1000));
-    const r = await runCommandAsync(
-      'curl',
-      [
-        '-sS', '-L', '--max-time', String(sec),
-        '-X', 'POST',
-        '-H', 'Content-Type: application/json',
-        '-H', `User-Agent: agy-codebuddy/${readLocalPluginVersion()}`,
-        '-H', 'Accept: application/json',
-        '--data-raw', payloadStr,
-        '-w', '\n%{http_code}',
-        url,
-      ],
-      { timeout: timeoutMs + 3000 }
-    );
-    if (!r.ok) throw fetchErr;
-    const idx = r.stdout.lastIndexOf('\n');
-    const body = idx >= 0 ? r.stdout.slice(0, idx) : r.stdout;
-    const status = Number((idx >= 0 ? r.stdout.slice(idx + 1) : '').trim());
-    let json = null;
-    try { json = JSON.parse(body); } catch {}
-    if (status && (status < 200 || status >= 300)) {
-      throw new Error(json?.error || `HTTP ${status}: ${body.slice(0, 200)}`);
+    try {
+      return await runCurl();
+    } catch (curlErr) {
+      if (curlErr?.status) throw curlErr;
+      throw fetchErr;
     }
-    return json || { ok: true, message: body.slice(0, 200) };
   }
 }
 
