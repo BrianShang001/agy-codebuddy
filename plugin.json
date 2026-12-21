@@ -3,7 +3,7 @@
   "name": "agy-codebuddy",
   "displayName": "CodeBuddy Workbench",
   "version": "1.1.0",
-  "description": "Delegate tasks from Antigravity to Tencent CodeBuddy CLI with a native WorkBuddy-style side-panel chat UI, live intervention, exact credit tracking, and terminal takeover.",
+  "description": "Antigravity 插件与 MCP App 工作台，用于桥接腾讯 CodeBuddy CLI（兼容 WorkBuddy 共享积分）：原生侧边栏对话看板、运行中干预、官方精确积分追踪与终端原生接管。 | Delegate tasks from Antigravity to Tencent CodeBuddy CLI with a native WorkBuddy-style side-panel chat UI, live intervention, exact credit tracking, and terminal takeover.",
   "logo": "assets/logo.png",
   "suggestedPrompts": [
     "Open the CodeBuddy Control Console to sign in, configure defaults, or check updates",

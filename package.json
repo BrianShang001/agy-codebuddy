@@ -1,7 +1,7 @@
 {
   "name": "agy-codebuddy",
   "version": "1.1.0",
-  "description": "Antigravity plugin & MCP App workbench for Tencent CodeBuddy CLI (compatible with shared WorkBuddy credits) — side-panel interactive chat, mid-run intervention, exact credit tracking, and native terminal takeover.",
+  "description": "Antigravity 插件与 MCP App 工作台，桥接腾讯 CodeBuddy CLI（兼容 WorkBuddy 共享积分）——侧边栏交互式对话、运行中干预、官方精确积分追踪与终端原生接管。 | Antigravity plugin & MCP App workbench for Tencent CodeBuddy CLI (compatible with shared WorkBuddy credits) — side-panel interactive chat, mid-run intervention, exact credit tracking, and native terminal takeover.",
   "type": "module",
   "license": "MIT",
   "engines": {
