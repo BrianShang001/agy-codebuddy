@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square" alt="MIT License" />
 </p>
 
-> **大脑规划（Antigravity / Gemini 4）× 高性价比执行（腾讯 CodeBuddy CLI）** 的开源双向编排通道——**支持直接消耗 WorkBuddy / CodeBuddy 账号互通积分**，让 Antigravity 精准、可控、省积分地向 CodeBuddy CLI 派发与验收任务；并在右侧辅助栏提供 **WorkBuddy 风格监工与介入工作台、可视化中控调试台（免终端一键登录 / 积分账本 / 默认开箱即用 + 高级选项栏 / 异步一键升级 / 免跳 GitHub 快速反馈）**，以及 **1:1 复刻 CLI 的终端实时监视与接管工具 `cb-watch`**。
+> **大脑规划（Antigravity / Gemini 4）× 高性价比执行（腾讯 CodeBuddy CLI）** 的开源双向编排通道——**支持直接消耗 WorkBuddy / CodeBuddy 账号互通积分**，让 Antigravity 精准、可控、省积分地向 CodeBuddy CLI 派发与验收任务；并在右侧辅助栏提供 **WorkBuddy 风格监工与介入工作台、可视化中控调试台（免终端一键登录 / 积分账本 / 默认开箱即用 + 高级选项栏 / 异步一键升级与可选自动热更新 / 免跳 GitHub 快速反馈）**，以及 **1:1 复刻 CLI 的终端实时监视与接管工具 `cb-watch`**。
 >
 > 💡 **关于 WorkBuddy 积分**：本插件底层驱动腾讯官方 **CodeBuddy CLI**（`@tencent-ai/codebuddy-code`）。在 WorkBuddy 领取的赠送或套餐积分与 CodeBuddy 同账号互通，安装后登录同一账号即可直接消耗。
 
@@ -26,7 +26,7 @@
 ### 1. 反重力总控 → CodeBuddy CLI 执行主通道（`codebuddy_run`）
 * **结构化执行回执（Execution Receipt）**：每次派单完成自动附带改动文件列表、`git diff --stat` 摘要、耗时与官方真实积分，让 Antigravity 无需翻读长日志即可精准验收并决策下一步；支持透传 `--json-schema` 获取严格结构化输出。
 * **场景预设（`profile`）与隔离分支（`worktree`）**：内置 `readonly-audit` / `fast-fix` / `deep-build` 预设（支持在中控高级选项自由增删），并支持 `worktree: true` 在独立 Git Worktree 中并行试改，不弄脏主工作区。
-* **总控护栏自动生效**：中控高级选项中配置的 **单任务积分熔断上限**、**最大轮数（`--max-turns`）**、**空转/连续报错看门狗** 与 **细粒度危险命令黑名单（`--disallowedTools`）** 会自动约束 Antigravity 派出的每一次任务。
+* **总控护栏自动生效**：中控高级选项中配置的 **最大轮数（`--max-turns`）**、**空转/连续报错看门狗** 与 **细粒度危险命令黑名单（`--disallowedTools`）** 会自动约束 Antigravity 派出的每一次任务；**单任务不设积分上限**（写死不触发积分熔断，避免任务执行中被误中断）。
 
 ### 2. 原生右侧栏监工与介入工作台（`codebuddy_monitor`）
 基于 Antigravity 原生 [MCP Apps](https://antigravity.google/docs/mcp-apps)（SEP-1865 `ui://` + `aux_pane` / `global` 入口），**零本地 HTTP 端口、零额外窗口、自动跟随浅色/深色主题**：
@@ -38,10 +38,10 @@
 ### 3. 可视化中控调试台（`codebuddy_console` / 顶栏 `⚙ 中控`）
 坚持 **「开箱即用清爽默认 + 高级选项栏按需展开」**：
 * **🔐 免终端一键登录 & 换号**：基于 CodeBuddy CLI 原生 `--acp` 认证流，支持微信扫码（国内版）、Google / GitHub（国际版）、企业私有域、iOA 四种官方渠道一键呼起浏览器授权（严格脱敏，绝不外泄 Token）。
-* **🎛️ 派单偏好 & 🔧 高级选项折叠栏**：常用项（默认模型、429/过载 `--fallback-model` 自动回退、6 档 `--effort`、权限模式、独立新会话、安全删除护栏、逐字流式、UI 开关）即改即生效；底部默认收起的 **「🔧 高级选项」** 提供积分熔断、最大轮数、空转看门狗、危险命令黑名单、场景预设管理及 Worktree/Git 回滚等极客自由度。
+* **🎛️ 派单偏好 & 🔧 高级选项折叠栏**：常用项（默认模型、429/过载 `--fallback-model` 自动回退、6 档 `--effort`、权限模式、独立新会话、安全删除护栏、逐字流式、UI 开关）即改即生效；底部默认收起的 **「🔧 高级选项」** 提供最大轮数、空转看门狗、危险命令黑名单、场景预设管理及 Worktree/Git 回滚等极客自由度。
 * **📊 积分财务账本（Credit Analytics）**：纯 SVG 近 14 天每日积分柱状图、历史累计/今日/近 7 天消耗、平均缓存命中率，以及按项目目录与按模型的消耗分布排行。
 * **⚙️ CLI 全局开关 & 子 MCP 管理**：可视化安全开关 `~/.codebuddy/settings.json` 与增删 `~/.codebuddy/mcp.json`。
-* **🩺 体检、烟雾测试与异步一键升级**：内置环境自检、只读连通性测试、日志清理，以及 **后台异步 + 实时进度** 的 `agy-codebuddy` 插件（升级前自动备份）与 CodeBuddy CLI 一键升级。
+* **🩺 体检、烟雾测试与异步一键升级**：内置环境自检、只读连通性测试、日志清理，以及 **后台异步 + 实时进度** 的 `agy-codebuddy` 插件（升级前自动备份）与 CodeBuddy CLI 一键升级；支持在「体检与升级」页开启可选的 **自动热更新** 开关，开启后后台定时静默检查并更新，UI 变更重开看板即热生效。
 * **💬 免跳转快速反馈**：支持 Cloudflare Workers 免费中转（10 万次/天，内置 `scripts/feedback-worker.js`）、本机 `gh` 直投以及一键复制脱敏诊断包。
 
 ### 4. 官方真实积分透明账单
@@ -141,7 +141,7 @@ bash ./scripts/install.sh
 
 | 类别 | 工具 | 说明 |
 | --- | --- | --- |
-| **执行与控制** | `codebuddy_run` / `codebuddy_status` / `codebuddy_cancel` | 派发任务（支持 `profile` / `worktree` / `json_schema` / `max_turns` / `max_credits` / `disallowed_tools` 与结构化回执）、查进度、取消作业 |
+| **执行与控制** | `codebuddy_run` / `codebuddy_status` / `codebuddy_cancel` | 派发任务（支持 `profile` / `worktree` / `json_schema` / `max_turns` / `disallowed_tools` 与结构化回执；单任务无积分上限）、查进度、取消作业 |
 | **原生 UI 入口** | `codebuddy_monitor` / `codebuddy_console` | 分别直达 Antigravity 右侧栏 (`aux_pane`) 或全屏 (`global`) 的「实时看板」与「中控调试台」 |
 | **App 内部（隐藏）** | `codebuddy_ui_snapshot` / `codebuddy_ui_feed` / `codebuddy_ui_send` / `codebuddy_ui_queue` / `codebuddy_ui_git` / `codebuddy_ui_analytics` / `codebuddy_ui_auth` / `codebuddy_ui_settings` / `codebuddy_ui_debug` / `codebuddy_ui_update` / `codebuddy_ui_feedback` | `visibility: ["app"]`，仅供面板拉流、排队、Diff/回滚、账本、登录、配置、体检、异步升级与快速反馈，对宿主模型不可见（0 Token 占用） |
 | **会话管理** | `codebuddy_sessions` / `codebuddy_session_history` / `codebuddy_session_delete` | 列出、读取、删除 CodeBuddy 历史会话 |

@@ -27,12 +27,12 @@ Before dispatching a multi-step or long-running task with `codebuddy_run`, call 
 ## 3. Cost & Safety Guardrails
 
 - Prefer fast, cost-efficient models (e.g. `deepseek-v4.1-flash`) with fallback configured in the Control Console (`--fallback-model`).
-- For sensitive or bounded tasks, pass `max_credits`, `max_turns`, `allowed_tools: "Read,Glob,Grep"`, or `disallowed_tools` (global guardrails configured in the Control Console's Advanced Options apply automatically to every `codebuddy_run`).
+- For sensitive or bounded tasks, pass `max_turns`, `allowed_tools: "Read,Glob,Grep"`, or `disallowed_tools` (global guardrails configured in the Control Console's Advanced Options apply automatically to every `codebuddy_run`). Per-job credit limits are hardwired unlimited and do not trigger a credit circuit breaker.
 - Check progress with `codebuddy_status` and cancel with `codebuddy_cancel` if a task stalls.
 
 ## 4. Visual Control Console (`codebuddy_console`)
 
-When the user needs to sign in to CodeBuddy CLI, inspect the **Credit Analytics** dashboard, customize default settings or **Advanced Options** (credit circuit breaker, stall watchdog, dangerous command blacklist, profiles, worktree/rollback toggles), manage child MCP servers, run a connectivity smoke test, upgrade `agy-codebuddy` / CodeBuddy CLI, or send quick feedback, call `codebuddy_console` (with optional `tab: "auth" | "prefs" | "analytics" | "cli" | "debug" | "feedback"`).
+When the user needs to sign in to CodeBuddy CLI, inspect the **Credit Analytics** dashboard, customize default settings or **Advanced Options** (max turns, stall watchdog, dangerous command blacklist, profiles, worktree/rollback toggles), manage child MCP servers, run a connectivity smoke test, toggle **Auto Hot-Update** or manually upgrade `agy-codebuddy` / CodeBuddy CLI, or send quick feedback, call `codebuddy_console` (with optional `tab: "auth" | "prefs" | "analytics" | "cli" | "debug" | "feedback"`).
 
 ## 5. Terminal Takeover (`cb-watch`)
 

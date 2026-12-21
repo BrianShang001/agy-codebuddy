@@ -240,11 +240,17 @@ export function createConsoleController({ container, callServer, openExternalUrl
         cState.activeUpgrade = au;
         if (au.state === 'success') {
           stopUpgradePoll();
-          showToast(au.kind === 'cli' ? `CodeBuddy CLI 已升级至 v${au.newVersion}` : `插件已升级至 v${au.newVersion}`, 4000);
+          if (au.kind === 'cli') {
+            showToast(`CodeBuddy CLI 已升级至 v${au.newVersion}`, 4000);
+          } else if (au.restartRequired) {
+            showToast(`插件已热更新至 v${au.newVersion}（重开看板加载新版 UI，后端变更需刷新 MCP）`, 4500);
+          } else {
+            showToast(`插件已热更新至 v${au.newVersion}，重开看板即可生效`, 4500);
+          }
           await checkUpdates(true);
           await refreshDoctor();
           if (au.kind === 'cli') await refreshModels(true);
-        } else if (au.state === 'error' || au.state === 'idle') {
+        } else if (au.state === 'error' || au.state === 'idle' || au.state === 'skipped') {
           stopUpgradePoll();
           if (au.state === 'error') showToast(`升级失败：${au.error || '未知错误'}`, 4000);
           render();
@@ -715,21 +721,18 @@ export function createConsoleController({ container, callServer, openExternalUrl
 
       <details class="cc-adv-details" ${cState.advOpen ? 'open' : ''} data-cc-adv-box>
         <summary class="cc-adv-summary">
-          <span>🔧 高级选项（成本熔断 · 空转看门狗 · 危险命令黑名单 · 场景预设 · 实验协同）</span>
+          <span>🔧 高级选项（轮数护栏 · 空转看门狗 · 危险命令黑名单 · 场景预设 · 实验协同）</span>
           <span class="cc-muted">按需展开 · 默认开箱即用</span>
         </summary>
         <div class="cc-adv-body">
-          <div class="cc-adv-sec-title">1. 成本熔断与空转看门狗（自动约束反重力派单与面板）</div>
+          <div class="cc-adv-sec-title">1. 轮数护栏与空转看门狗（自动约束反重力派单与面板）</div>
           <div class="cc-field-grid">
-            <label class="cc-field">
-              <span>单任务积分熔断上限（◇，0 = 不限制）</span>
-              <input id="ccAdvMaxCredits" class="cc-input" type="number" min="0" max="10000" step="0.5" value="${wb.maxCreditsPerJob || 0}" />
-            </label>
             <label class="cc-field">
               <span>单任务最大轮数（--max-turns，0 = 不限制）</span>
               <input id="ccAdvMaxTurns" class="cc-input" type="number" min="0" max="500" value="${wb.maxTurnsPerJob || 0}" />
             </label>
           </div>
+          <div class="cc-footnote" style="margin-top:4px">单任务积分上限已写死为无上限（不触发积分熔断，避免长任务执行中被误中断）。</div>
           ${renderSwitchRow('stallWatchdogEnabled', '开启空转 / 连续报错看门狗', '长时间无新工具/输出进展或连续多次报错时立即告警提醒', wb.stallWatchdogEnabled)}
           ${wb.stallWatchdogEnabled ? `
             <div class="cc-field-grid" style="margin-top:6px">
@@ -1050,6 +1053,13 @@ export function createConsoleController({ container, callServer, openExternalUrl
         </div>
       `;
     }
+    if (au.state === 'skipped') {
+      return `
+        <div class="cc-alert" style="margin-top:8px">
+          ℹ ${esc(au.message || '自动热更新已跳过')}
+        </div>
+      `;
+    }
     if (au.state === 'error') {
       return `
         <div class="cc-alert cc-alert-err" style="margin-top:8px">
@@ -1065,6 +1075,7 @@ export function createConsoleController({ container, callServer, openExternalUrl
     const plug = upd?.plugin;
     const cliUpd = upd?.cli;
     const doc = cState.doctorData;
+    const wb = cState.workbench || {};
     const anyUpgrading = cState.activeUpgrade?.state === 'running';
     const upgradingPlugin = anyUpgrading && cState.activeUpgrade.kind === 'plugin';
     const upgradingCli = anyUpgrading && cState.activeUpgrade.kind === 'cli';
@@ -1083,6 +1094,9 @@ export function createConsoleController({ container, callServer, openExternalUrl
           <button class="cc-btn" type="button" data-cc-action="check_updates" ${cState.updateChecking ? 'disabled' : ''}>
             ${cState.updateChecking ? '检查中…' : '🔍 检查最新版本'}
           </button>
+        </div>
+        <div style="margin-bottom:10px">
+          ${renderSwitchRow('autoHotUpdate', '启用自动热更新（后台静默检查并升级插件）', '开启后服务启动、每 30 分钟定时及打开面板时自动检查 GitHub 最新版本并静默更新（升级前自动备份，任务运行中自动跳过）；关闭时仅保留手动一键升级', Boolean(wb.autoHotUpdate))}
         </div>
 
         <div class="cc-upd-grid">
@@ -1125,7 +1139,7 @@ export function createConsoleController({ container, callServer, openExternalUrl
           </div>
         </div>
         <div class="cc-footnote">
-          安全机制：升级任务在后台异步执行并实时回传进度，不会因安装耗时较长而超时中断。非 Git 安装目录升级前自动备份旧版本至 <code>~/.codebuddy/plugin-backups/</code>；升级不会影响个人偏好、登录凭证与历史会话。
+          安全机制：升级任务在后台异步执行并实时回传进度，不会因安装耗时较长而超时中断。非 Git 安装目录升级前自动备份旧版本至 <code>~/.codebuddy/plugin-backups/</code>；升级不会影响个人偏好、登录凭证与历史会话。开启自动热更新后，仅 UI/文档变更时重开看板即热生效，若后端脚本有变更会提示刷新 MCP 服务。
         </div>
       </section>
 
@@ -1492,7 +1506,6 @@ export function createConsoleController({ container, callServer, openExternalUrl
     } else if (act === 'save_adv_inputs') {
       cState.advOpen = true;
       const patch = {
-        maxCreditsPerJob: Number(container.querySelector('#ccAdvMaxCredits')?.value ?? 0),
         maxTurnsPerJob: Number(container.querySelector('#ccAdvMaxTurns')?.value ?? 0),
         customDisallowedTools: container.querySelector('#ccAdvCustomDisallow')?.value?.trim() || '',
       };
@@ -1547,6 +1560,9 @@ export function createConsoleController({ container, callServer, openExternalUrl
         await saveCliPatch({ [key]: val });
       } else {
         await saveWorkbenchPatch({ [key]: val });
+        if (key === 'autoHotUpdate' && val) {
+          setTimeout(() => { checkUpdates(true); }, 1600);
+        }
       }
       return;
     }
@@ -1570,6 +1586,7 @@ export function createConsoleController({ container, callServer, openExternalUrl
       await refreshMcpList();
     }
     if (cState.activeTab === 'debug') {
+      if (!cState.workbench) await refreshSettings();
       if (!cState.doctorData) await refreshDoctor();
       if (!cState.updateData) await checkUpdates(true);
     }

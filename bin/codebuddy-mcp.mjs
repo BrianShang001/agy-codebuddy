@@ -202,8 +202,10 @@ const DEFAULT_WORKBENCH_SETTINGS = {
   // Phase 1 & 2 默认开箱即用 + 高级选项栏
   enableExecutionReceipt: true,
   uiShowReviewHandoff: true,
+  // 单任务积分上限已写死为无上限（0），不再触发积分熔断
   maxCreditsPerJob: 0,
   maxTurnsPerJob: 0,
+  autoHotUpdate: false,
   stallWatchdogEnabled: false,
   stallTimeoutSec: 180,
   stallErrorThreshold: 4,
@@ -272,9 +274,9 @@ function sanitizeWorkbenchSettings(raw) {
   }
   if (typeof raw.enableExecutionReceipt === 'boolean') base.enableExecutionReceipt = raw.enableExecutionReceipt;
   if (typeof raw.uiShowReviewHandoff === 'boolean') base.uiShowReviewHandoff = raw.uiShowReviewHandoff;
-  if (Number.isFinite(Number(raw.maxCreditsPerJob))) {
-    base.maxCreditsPerJob = Math.max(0, Math.min(10000, Math.round(Number(raw.maxCreditsPerJob) * 100) / 100));
-  }
+  // 写死单任务无积分上限：忽略历史配置里残留的任何 maxCreditsPerJob 数值，杜绝误触发积分熔断
+  base.maxCreditsPerJob = 0;
+  if (typeof raw.autoHotUpdate === 'boolean') base.autoHotUpdate = raw.autoHotUpdate;
   if (Number.isFinite(Number(raw.maxTurnsPerJob))) {
     base.maxTurnsPerJob = Math.max(0, Math.min(500, Math.round(Number(raw.maxTurnsPerJob))));
   }
@@ -880,23 +882,6 @@ function updateUsageFromMeta(job, meta, usageObj) {
     job.usage.credits = turnTotal.credits;
   }
   writeActiveMeta(job);
-
-  // 单任务积分熔断护栏
-  if (job.state === 'running' && job.maxCredits > 0 && job.usage.credits !== null && job.usage.credits >= job.maxCredits) {
-    job.state = 'budget_exceeded';
-    job.error = `触发单任务积分熔断：已消耗 ◇ ${job.usage.credits}（上限 ◇ ${job.maxCredits}），已自动终止以防超额扣费`;
-    job.watchdogAlert = job.error;
-    try { job.child?.kill('SIGKILL'); } catch {}
-    job.endedAt = Date.now();
-    clearTimeout(job.timer);
-    if (job.watchdogTimer) clearInterval(job.watchdogTimer);
-    pushJobEvent(job, {
-      kind: 'result',
-      isError: true,
-      title: `触发积分熔断（◇ ${job.usage.credits} / ◇ ${job.maxCredits}）`,
-      detail: job.error,
-    });
-  }
 }
 
 // ---------------------------------------------------------------- 服务端会话队列（排入下一条自动接力）
@@ -1067,7 +1052,6 @@ function startJob({
   jsonSchema = '',
   worktree = '',
   maxTurns = 0,
-  maxCredits = 0,
   disallowedTools = '',
   appendSystemPrompt = '',
   origin = 'agent',
@@ -1080,7 +1064,6 @@ function startJob({
   const effectiveAllowed = allowedTools || prof?.allowedTools || '';
   const effectiveDisallowed = buildEffectiveDisallowedTools(wb, disallowedTools);
   const effectiveMaxTurns = Number(maxTurns) > 0 ? Math.round(Number(maxTurns)) : (wb.maxTurnsPerJob || 0);
-  const effectiveMaxCredits = Number(maxCredits) > 0 ? Number(maxCredits) : (wb.maxCreditsPerJob || 0);
   const effectiveAppendPrompt = [prof?.appendSystemPrompt || '', appendSystemPrompt || ''].filter(Boolean).join('\n\n');
   const effectiveMaxMs = wb.jobMaxMs || JOB_MAX_MS;
 
@@ -1107,7 +1090,8 @@ function startJob({
     allowedTools: effectiveAllowed,
     disallowedTools: effectiveDisallowed,
     maxTurns: effectiveMaxTurns,
-    maxCredits: effectiveMaxCredits,
+    // 写死单任务无积分上限，防止任何调用方或历史配置误触发积分熔断
+    maxCredits: 0,
     state: 'running',
     startedAt,
     endedAt: 0,
@@ -2139,10 +2123,29 @@ async function downloadFileSafe(url, destPath, timeoutMs = 45000) {
   }
 }
 
-async function checkUpdates() {
+function hashBackendSnapshot() {
+  const hash = createHash('sha256');
+  const files = [
+    path.join(PLUGIN_ROOT, 'mcp_config.json'),
+    path.join(PLUGIN_ROOT, 'bin', 'codebuddy-mcp.mjs'),
+    path.join(PLUGIN_ROOT, 'bin', 'cb-watch.mjs'),
+  ];
+  for (const f of files) {
+    try {
+      hash.update(f + '\0');
+      hash.update(readFileSync(f));
+    } catch {
+      hash.update(f + '\0MISSING');
+    }
+  }
+  return hash.digest('hex');
+}
+
+async function checkUpdates(opts = {}) {
+  const { skipCli = false } = opts || {};
   const currentPlugin = readLocalPluginVersion();
   const isGitRepo = existsSync(path.join(PLUGIN_ROOT, '.git'));
-  const currentCli = readCliVersion(true);
+  const currentCli = skipCli ? readCliVersion(false) : readCliVersion(true);
 
   const pluginInfo = {
     current: currentPlugin,
@@ -2166,7 +2169,7 @@ async function checkUpdates() {
     error: '',
   };
 
-  await Promise.all([
+  const checks = [
     (async () => {
       // 1. 优先查 GitHub Releases latest
       try {
@@ -2211,7 +2214,10 @@ async function checkUpdates() {
           : `无法连接 GitHub 检查更新：${e.message}`;
       }
     })(),
-    (async () => {
+  ];
+
+  if (!skipCli) {
+    checks.push((async () => {
       try {
         const npmMeta = await fetchJsonSafe('https://registry.npmjs.org/@tencent-ai/codebuddy-code/latest', 8000);
         const ver = String(npmMeta.version || '').trim();
@@ -2220,8 +2226,10 @@ async function checkUpdates() {
       } catch (e) {
         cliInfo.error = `检查 npm 失败：${e.message}`;
       }
-    })(),
-  ]);
+    })());
+  }
+
+  await Promise.all(checks);
 
   return { checkedAt: Date.now(), plugin: pluginInfo, cli: cliInfo };
 }
@@ -2247,6 +2255,7 @@ function activeUpgradeView() {
   return {
     state: activeUpgrade.state,
     kind: activeUpgrade.kind,
+    trigger: activeUpgrade.trigger || 'manual',
     stage: activeUpgrade.stage || '',
     startedAt: activeUpgrade.startedAt,
     endedAt: activeUpgrade.endedAt || 0,
@@ -2254,6 +2263,7 @@ function activeUpgradeView() {
     oldVersion: activeUpgrade.oldVersion || '',
     newVersion: activeUpgrade.newVersion || '',
     backupDir: activeUpgrade.backupDir || '',
+    backendChanged: Boolean(activeUpgrade.backendChanged),
     restartRequired: Boolean(activeUpgrade.restartRequired),
     logTail: activeUpgrade.logTail || '',
     message: activeUpgrade.message || '',
@@ -2267,20 +2277,24 @@ function appendUpgradeLog(task, chunk) {
   task.logTail = (task.logTail + txt).slice(-2400);
 }
 
-function startPluginUpgradeAsync() {
+function startPluginUpgradeAsync(opts = {}) {
+  const trigger = opts?.trigger === 'auto' ? 'auto' : 'manual';
   if (activeUpgrade && activeUpgrade.state === 'running') {
     return { ok: true, alreadyRunning: true, activeUpgrade: activeUpgradeView() };
   }
   const oldVersion = readLocalPluginVersion();
+  const oldBackendHash = hashBackendSnapshot();
   const task = {
     state: 'running',
     kind: 'plugin',
+    trigger,
     stage: '正在检查本地安装模式…',
     startedAt: Date.now(),
     endedAt: 0,
     oldVersion,
     newVersion: '',
     backupDir: '',
+    backendChanged: false,
     restartRequired: false,
     logTail: '',
     message: '',
@@ -2306,10 +2320,13 @@ function startPluginUpgradeAsync() {
         if (!pl.ok) throw new Error(`git pull --ff-only 失败：${pl.stderr || pl.error}`);
         appendUpgradeLog(task, pl.stdout || pl.stderr || 'Already up to date.');
         task.newVersion = readLocalPluginVersion();
-        task.restartRequired = true;
+        task.backendChanged = hashBackendSnapshot() !== oldBackendHash;
+        task.restartRequired = task.backendChanged;
         task.state = 'success';
         task.stage = '升级完成';
-        task.message = `Git 仓库已更新（v${oldVersion} → v${task.newVersion}）。如后端脚本有变更，请在 Antigravity MCP Servers 中刷新重启本服务生效。`;
+        task.message = task.backendChanged
+          ? `Git 仓库已更新（v${oldVersion} → v${task.newVersion}）。请重开看板标签页加载新版 UI；后端脚本有变更，请在 Antigravity MCP Servers 中刷新重启本服务生效。`
+          : `Git 仓库已热更新（v${oldVersion} → v${task.newVersion}），后端脚本未变更，重开看板标签页即可生效。`;
         return;
       }
 
@@ -2350,17 +2367,26 @@ function startPluginUpgradeAsync() {
 
         task.newVersion = readLocalPluginVersion();
         task.backupDir = backupDir;
-        task.restartRequired = true;
+        task.backendChanged = hashBackendSnapshot() !== oldBackendHash;
+        task.restartRequired = task.backendChanged;
         task.state = 'success';
         task.stage = '升级完成';
-        task.message = `插件已升级至 v${task.newVersion}（原版已备份至 ${backupDir}）。请在 Antigravity MCP Servers 刷新重启本服务，并重开看板标签页生效。`;
+        task.message = task.backendChanged
+          ? `插件已热更新至 v${task.newVersion}（原版已备份至 ${backupDir}）。请重开看板标签页加载新版 UI；后端脚本有变更，请在 Antigravity MCP Servers 刷新重启本服务生效。`
+          : `插件已热更新至 v${task.newVersion}（原版已备份至 ${backupDir}），后端脚本未变更，重开看板标签页即可生效。`;
       } finally {
         try { rmSync(tmpDir, { recursive: true, force: true }); } catch {}
       }
     } catch (e) {
-      task.state = 'error';
-      task.stage = '升级失败';
-      task.error = String(e?.message || e);
+      if (task.trigger === 'auto') {
+        task.state = 'skipped';
+        task.stage = '自动热更新已跳过';
+        task.message = String(e?.message || e);
+      } else {
+        task.state = 'error';
+        task.stage = '升级失败';
+        task.error = String(e?.message || e);
+      }
     } finally {
       task.endedAt = Date.now();
     }
@@ -2442,6 +2468,62 @@ function startCliUpgradeAsync() {
   });
 
   return { ok: true, activeUpgrade: activeUpgradeView() };
+}
+
+// ---------------------------------------------------------------- 插件自动热更新（开关控制）
+
+const AUTO_HOT_UPDATE_INTERVAL_MS = 30 * 60 * 1000;
+let lastAutoHotUpdateCheckAt = 0;
+let autoHotUpdateInFlight = false;
+
+function hasRunningJobs() {
+  for (const j of jobs.values()) {
+    if (j.state === 'running') return true;
+  }
+  return false;
+}
+
+async function maybeAutoHotUpdate(trigger = 'timer', opts = {}) {
+  const { force = false, prefetchedCheck = null } = opts || {};
+  const wb = loadWorkbenchSettings();
+  if (!wb.autoHotUpdate) return { ok: true, skipped: true, reason: 'disabled' };
+  if (autoHotUpdateInFlight || (activeUpgrade && activeUpgrade.state === 'running')) {
+    return { ok: true, skipped: true, reason: 'busy', activeUpgrade: activeUpgradeView() };
+  }
+  if (!force && !prefetchedCheck && Date.now() - lastAutoHotUpdateCheckAt < AUTO_HOT_UPDATE_INTERVAL_MS) {
+    return { ok: true, skipped: true, reason: 'throttled' };
+  }
+  if (hasRunningJobs()) {
+    return { ok: true, skipped: true, reason: 'active_jobs' };
+  }
+  autoHotUpdateInFlight = true;
+  lastAutoHotUpdateCheckAt = Date.now();
+  try {
+    const check = prefetchedCheck || await checkUpdates({ skipCli: true });
+    if (!check?.plugin?.hasUpdate) {
+      return { ok: true, skipped: true, reason: 'up_to_date', plugin: check?.plugin || null };
+    }
+    if (hasRunningJobs()) {
+      return { ok: true, skipped: true, reason: 'active_jobs', plugin: check.plugin };
+    }
+    const started = startPluginUpgradeAsync({ trigger: 'auto' });
+    return { ok: true, started: true, trigger, plugin: check.plugin, activeUpgrade: started.activeUpgrade };
+  } catch (e) {
+    return { ok: false, error: String(e?.message || e) };
+  } finally {
+    autoHotUpdateInFlight = false;
+  }
+}
+
+function startAutoHotUpdateTimers() {
+  const startupTimer = setTimeout(() => {
+    maybeAutoHotUpdate('startup').catch(() => {});
+  }, 3000);
+  startupTimer.unref?.();
+  const intervalTimer = setInterval(() => {
+    maybeAutoHotUpdate('timer').catch(() => {});
+  }, AUTO_HOT_UPDATE_INTERVAL_MS);
+  intervalTimer.unref?.();
 }
 
 // ---------------------------------------------------------------- 快速反馈通道（Cloudflare Worker / 本机 gh / 脱敏诊断包）
@@ -2871,7 +2953,7 @@ const TOOLS = [
     description:
       '把任务交给 CodeBuddy 执行（由 Antigravity 总控规划、CodeBuddy 高性价比执行）。' +
       '支持 profile 场景预设（如 readonly-audit / fast-fix / deep-build）、session 隔离（"new" 或已有 sessionId）、' +
-      'worktree 隔离分支、json_schema 结构化输出、max_turns/max_credits 成本熔断与 allowed_tools/disallowed_tools 权限精细控制。' +
+      'worktree 隔离分支、json_schema 结构化输出、max_turns 轮数护栏与 allowed_tools/disallowed_tools 权限精细控制（单任务不设积分上限）。' +
       '完成时自动附带精简结构化回执单（改动文件、耗时、积分）。',
     inputSchema: {
       type: 'object',
@@ -2886,7 +2968,6 @@ const TOOLS = [
         worktree: { type: ['boolean', 'string'], description: '可选，true 或分支名：在独立 git worktree 隔离分支中执行，不弄脏主工作区' },
         json_schema: { type: 'string', description: '可选，要求 CodeBuddy 严格按该 JSON Schema 输出结构化结果' },
         max_turns: { type: 'number', description: '可选，单任务最大代理轮数上限' },
-        max_credits: { type: 'number', description: '可选，单任务积分熔断上限（超出自动止损）' },
         append_system_prompt: { type: 'string', description: '可选，向本次执行追加的系统级约束提示' },
         add_dirs: { type: 'array', items: { type: 'string' }, description: '额外允许访问的目录' },
         model: { type: 'string' },
@@ -3243,7 +3324,14 @@ async function callTool(name, args) {
       });
     }
     if (action === 'save_workbench') {
-      const workbench = saveWorkbenchSettings(args?.patch || {});
+      const patch = args?.patch || {};
+      const workbench = saveWorkbenchSettings(patch);
+      if (patch?.autoHotUpdate === true) {
+        const t = setTimeout(() => {
+          maybeAutoHotUpdate('enabled', { force: true }).catch(() => {});
+        }, 600);
+        t.unref?.();
+      }
       return textResult('workbench_saved', false, { ok: true, workbench });
     }
     if (action === 'reset_workbench') {
@@ -3307,6 +3395,11 @@ async function callTool(name, args) {
     if (action === 'check') {
       const res = await checkUpdates();
       res.activeUpgrade = activeUpgradeView();
+      if (loadWorkbenchSettings().autoHotUpdate && res.plugin.hasUpdate && res.activeUpgrade?.state !== 'running') {
+        const autoRes = await maybeAutoHotUpdate('ui_check', { prefetchedCheck: res });
+        if (autoRes?.activeUpgrade) res.activeUpgrade = autoRes.activeUpgrade;
+        res.autoHotUpdate = autoRes;
+      }
       return textResult(`plugin=${res.plugin.current}->${res.plugin.latest || '?'}`, false, res);
     }
     if (action === 'upgrade_plugin_start' || action === 'upgrade_plugin') {
@@ -3680,7 +3773,6 @@ async function callTool(name, args) {
       jsonSchema: args?.json_schema ? String(args.json_schema) : '',
       worktree: args?.worktree || '',
       maxTurns: Number.isFinite(Number(args?.max_turns)) ? Number(args.max_turns) : 0,
-      maxCredits: Number.isFinite(Number(args?.max_credits)) ? Number(args.max_credits) : 0,
       appendSystemPrompt: args?.append_system_prompt ? String(args.append_system_prompt) : '',
       addDirs: Array.isArray(args?.add_dirs) ? args.add_dirs.map(String) : [],
     });
@@ -3855,3 +3947,5 @@ process.stdin.on('end', () => {
   stdinClosed = true;
   if (pending === 0) process.exit(0);
 });
+
+startAutoHotUpdateTimers();
